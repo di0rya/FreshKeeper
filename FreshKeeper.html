@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FreshKeeper — Dashboard</title>
+  <meta name="description" content="Aplikasi FreshKeeper: kelola stok bahan makananmu secara mudah dan rapi" />
+  <style>
+    :root{
+      --bg: #f6fbf7;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #6b7280;
+      --accent: #2f855a;
+      --danger: #e53e3e;
+      --radius: 12px;
+      --shadow: 0 6px 18px rgba(16,24,40,0.08);
+      font-family: "Poppins", system-ui, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #4ade80;
+      --danger: #f87171;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      padding:24px;
+      display:flex;
+      justify-content:center;
+      transition:background 0.3s,color 0.3s;
+    }
+
+    .app{width:100%;max-width:1000px;min-height:calc(100vh - 48px)}
+    .card{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:18px;transition:background 0.3s;}
+    input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #e6edf0;background:#fff;font-size:15px;color:var(--text);}
+    [data-theme="dark"] input,[data-theme="dark"] select{background:#334155;border-color:#475569;color:#f1f5f9;}
+    button{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(47,133,90,0.2);}
+    .auth{display:grid;place-items:center;min-height:calc(100vh - 48px);padding:28px;}
+    .auth .card{max-width:420px;width:100%;}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:12px;}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(180deg,#8fe3b0,#2f855a);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;}
+    .dashboard{display:none;}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .searchbar{display:flex;align-items:center;gap:8px;background:var(--card);padding:8px;border-radius:12px;box-shadow:var(--shadow);width:100%;}
+    .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px 0}
+    .chip{padding:8px 12px;border-radius:999px;background:transparent;border:1px solid rgba(15,23,42,0.06);cursor:pointer;color:var(--text);}
+    .chip.active{background:var(--accent);color:white;border:none}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+    .item-card{display:flex;gap:12px;align-items:center;position:relative;}
+    .thumb{width:64px;height:64px;border-radius:10px;background:linear-gradient(180deg,#fff,#f1fdf6);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);}
+    [data-theme="dark"] .thumb{background:#334155;}
+    .status{margin-left:auto;font-weight:700;padding:6px 10px;border-radius:999px;font-size:13px;}
+    .status.ok{background:#e6f6ef;color:var(--accent)}
+    .status.warn{background:#fff7ed;color:#b45309}
+    .status.bad{background:#fff1f2;color:var(--danger)}
+    [data-theme="dark"] .status.ok{background:#1e3a2f}
+    [data-theme="dark"] .status.warn{background:#4b3621}
+    [data-theme="dark"] .status.bad{background:#3b1214}
+    .fab{position:fixed;right:22px;bottom:86px;width:64px;height:64px;border-radius:999px;background:linear-gradient(180deg,#4fd084,#2f855a);color:white;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(47,133,90,0.18);cursor:pointer;}
+    .bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;width:min(720px,96%);display:flex;justify-content:space-between;background:var(--card);padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);align-items:center;gap:12px;}
+    .nav-item{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:700;cursor:pointer}
+    .nav-item.active{color:var(--accent)}
+    .form-panel{display:none;position:fixed;right:24px;top:24px;width:min(420px,calc(100% - 48px));z-index:60;}
+    .profile-photo{display:flex;flex-direction:column;align-items:center;margin-bottom:12px;}
+    .profile-photo img{width:90px;height:90px;border-radius:50%;object-fit:cover;margin-bottom:8px;border:2px solid var(--accent);}
+    .delete-btn{position:absolute;top:10px;right:10px;background:var(--danger);color:#fff;border:none;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:12px;}
+    .edit-btn{position:absolute;top:10px;right:56px;background:#06b6d4;color:#fff;border:none;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:12px;}
+    .notif{background:var(--danger);color:white;padding:10px;border-radius:10px;margin-bottom:14px;font-weight:600;display:none;}
+
+    /* bottom inline notification bar (action messages) */
+    .notif-bar {
+      display:none;
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:18px;
+      width:min(720px,96%);
+      padding:10px 16px;
+      border-radius:999px;
+      box-shadow:0 8px 22px rgba(2,6,23,0.12);
+      color:white;
+      font-weight:700;
+      text-align:center;
+      z-index:999;
+      pointer-events:none;
+      transition:opacity .24s, transform .24s;
+      opacity:0;
+    }
+    .notif-bar.show { display:block; opacity:1; pointer-events:auto; transform:translateX(-50%) translateY(-8px); }
+    .notif-bar.success { background: linear-gradient(90deg,#2f855a,#4ade80); }
+    .notif-bar.warn    { background: linear-gradient(90deg,#b45309,#f59e0b); }
+    .notif-bar.error   { background: linear-gradient(90deg,#c53030,#f87171); }
+    .notif-bar.info    { background: linear-gradient(90deg,#0ea5e9,#06b6d4); }
+    .bottom-nav.shift-up { transform:translateX(-50%) translateY(-44px); transition:transform .24s; }
+
+    /* slide-up notification panel (stored notifications) */
+    .notif-panel {
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%) translateY(110%);
+      bottom:18px;
+      width:min(720px,96%);
+      max-height:70vh;
+      background:var(--card);
+      border-radius:16px;
+      box-shadow:0 18px 50px rgba(2,6,23,0.2);
+      z-index:1200;
+      overflow:auto;
+      transition:transform .28s ease, opacity .18s;
+      opacity:0;
+      padding:12px;
+    }
+    .notif-panel.open { transform:translateX(-50%) translateY(0%); opacity:1; }
+    .notif-panel header { display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid rgba(0,0,0,0.04); margin-bottom:8px; }
+    .notif-item { display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:12px;margin-bottom:8px;background:linear-gradient(180deg, rgba(0,0,0,0.01), rgba(0,0,0,0.00)); }
+    .notif-item.unread { box-shadow: inset 0 0 0 2px rgba(59,130,246,0.06); }
+    .notif-item .dot { width:10px;height:10px;border-radius:50%;margin-top:6px; }
+    .notif-item .msg { flex:1; font-weight:600; color:var(--text); }
+    .notif-item .meta { font-size:12px;color:var(--muted); margin-top:6px; }
+    .notif-controls { display:flex; gap:8px; align-items:center; }
+    .small-btn { padding:6px 8px; border-radius:8px; font-size:13px; cursor:pointer; background:transparent; border:1px solid rgba(0,0,0,0.06); }
+    .small-btn.danger { border-color:rgba(220,38,38,0.12); }
+    .empty-note { text-align:center; color:var(--muted); padding:10px; }
+
+    /* responsive tweaks */
+    @media (max-width:520px){
+      .notif-panel { width:94%; left:50%; transform:translateX(-50%) translateY(110%); bottom:86px; }
+      .notif-bar { width:94%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main id="authView" class="auth">
+      <div class="card">
+        <div class="brand">
+          <div class="logo">🥬</div>
+          <div>
+            <h1>FreshKeeper</h1>
+            <p>Masuk untuk kelola stok bahan makananmu.</p>
+          </div>
+        </div>
+        <form onsubmit="handleLogin(event)">
+          <label>Email / Username</label>
+          <input id="username" required placeholder="contoh@domain.com" />
+          <label>Kata sandi</label>
+          <input id="password" type="password" required placeholder="Masukkan kata sandi" />
+          <div style="height:8px"></div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;">
+            <button type="submit">Masuk</button>
+            <button type="button" class="ghost" onclick="demoFill()">Demo</button>
+          </div>
+          <div style="height:8px"></div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;">
+            <button type="button" class="ghost" onclick="toggleTheme()">🌙 Tema</button>
+            <button type="button" class="ghost" onclick="openRegister()">Daftar</button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <section id="dashboardView" class="dashboard" aria-hidden="true">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">🥬</div>
+          <h2>FreshKeeper</h2>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="ghost" onclick="toggleTheme()">🌓</button>
+          <button id="logoutBtn" class="ghost" onclick="logout()" title="Logout" style="border-radius:10px">🚪 Logout</button>
+        </div>
+      </div>
+
+      <div id="notifBox" class="notif" role="status" aria-live="polite"></div>
+
+      <div class="chips" id="categoryChips">
+        <button class="chip active" onclick="filterCategory('All')">All</button>
+        <button class="chip" onclick="filterCategory('Vegetable')">Vegetable</button>
+        <button class="chip" onclick="filterCategory('Fruit')">Fruit</button>
+        <button class="chip" onclick="filterCategory('Drink')">Drink</button>
+        <button class="chip" onclick="filterCategory('Meat')">Meat</button>
+        <button class="chip" onclick="filterCategory('Others')">Others</button>
+      </div>
+
+      <div class="grid" id="itemGrid" aria-live="polite"></div>
+
+      <button class="fab" onclick="openForm()" title="Tambah bahan">+</button>
+
+      <!-- bottom navigation -->
+      <nav id="bottomNav" class="bottom-nav" role="navigation" aria-label="Navigasi utama">
+        <div class="nav-item active">🏠 Home</div>
+        <div class="nav-item" onclick="openForm()">➕ Tambah</div>
+        <div class="nav-item" onclick="openProfile()">👤 Profil</div>
+        <!-- notification icon (opens stored notifications panel) -->
+        <div class="nav-item" onclick="toggleNotifPanel()" id="notifToggle">🔔 Notif</div>
+      </nav>
+
+      <!-- bottom action notif (short messages) -->
+      <div id="notifBar" class="notif-bar" role="status" aria-live="polite"></div>
+
+      <!-- slide-up panel for stored notifications -->
+      <div id="notifPanel" class="notif-panel" aria-hidden="true" role="dialog" aria-label="Peringatan kadaluarsa">
+        <header>
+          <div style="font-weight:800">Peringatan Kadaluarsa</div>
+          <div class="notif-controls">
+            <button class="small-btn" onclick="markAllRead()">Tandai semua dibaca</button>
+            <button class="small-btn danger" onclick="clearAllNotifs()">Hapus semua</button>
+            <button class="small-btn" onclick="closeNotifPanel()">❎</button>
+          </div>
+        </header>
+        <div id="notifList"></div>
+      </div>
+    </section>
+
+    <aside id="formPanel" class="form-panel card" aria-hidden="true">
+      <h3 id="formTitle">Tambah Bahan</h3>
+      <form onsubmit="saveItem(event)">
+        <label>Nama bahan</label>
+        <input id="itemName" placeholder="Contoh: Susu UHT" />
+        <label>Kategori</label>
+        <select id="itemCategory">
+          <option>Vegetable</option>
+          <option>Fruit</option>
+          <option>Drink</option>
+          <option>Meat</option>
+          <option>Others</option>
+        </select>
+        <label>Tanggal kadaluarsa</label>
+        <input id="itemExpire" type="date" />
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" class="ghost" onclick="closeForm()">Batal</button>
+          <button type="submit">Simpan</button>
+        </div>
+      </form>
+    </aside>
+
+    <aside id="profilePanel" class="form-panel card" style="display:none" aria-hidden="true">
+      <h3>Profil Pengguna</h3>
+      <form id="profileForm" onsubmit="saveProfile(event)">
+        <div class="profile-photo">
+          <img id="profilePreview" src="https://via.placeholder.com/90" alt="Foto Profil">
+          <input type="file" id="profileImage" accept="image/*" onchange="previewPhoto(event)">
+        </div>
+        <label>Nama</label><input id="profileName" type="text" placeholder="Nama lengkap" />
+        <label>Email</label><input id="profileEmail" type="email" placeholder="email@contoh.com" />
+        <label>Tema</label><select id="profileTheme"><option value="light">Terang</option><option value="dark">Gelap</option></select>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" class="ghost" onclick="closeProfile()">Tutup</button>
+          <button type="submit">Simpan</button>
+        </div>
+      </form>
+    </aside>
+
+  </div>
+
+  <script>
+    /***************
+     Multi-user + stored notifications
+     - notifications persisted in users[currentUser].notifications
+     - notif panel slides up from bottom, opened by 🔔 in bottom-nav
+     - checkExp will add new notif entries (no duplicates of same message)
+    ***************/
+
+    const authView = document.getElementById('authView');
+    const dashboardView = document.getElementById('dashboardView');
+    const formPanel = document.getElementById('formPanel');
+    const profilePanel = document.getElementById('profilePanel');
+    const profilePreview = document.getElementById('profilePreview');
+    const itemGrid = document.getElementById('itemGrid');
+    const notifBox = document.getElementById('notifBox');
+    const formTitle = document.getElementById('formTitle');
+    const notifBar = document.getElementById('notifBar');
+    const bottomNav = document.getElementById('bottomNav');
+    const notifPanel = document.getElementById('notifPanel');
+    const notifList = document.getElementById('notifList');
+    const notifToggle = document.getElementById('notifToggle');
+
+    let users = {}; // loaded from localStorage
+    let currentUser = null; // username string
+    let currentCategory = 'All';
+    let editingIndex = null; // null = add, number = edit
+    let notifTimeout = null;
+
+    function loadUsers() {
+      try {
+        const raw = localStorage.getItem('freshkeeper_users');
+        if (raw) users = JSON.parse(raw);
+        else users = {};
+      } catch (e) {
+        console.error('Gagal memuat users dari localStorage', e);
+        users = {};
+      }
+
+      if (!users['demo@demo.id']) {
+        users['demo@demo.id'] = {
+          password: 'password123',
+          profile: { name: 'Demo User', email: 'demo@demo.id', photo: '', theme: 'light' },
+          items: [
+            { name:'Apel Fuji', category:'Fruit', icon:'🍎', expire:'2025-11-12' },
+            { name:'Wortel', category:'Vegetable', icon:'🥕', expire:'2025-11-08' },
+            { name:'Susu UHT', category:'Drink', icon:'🥛', expire:'2025-11-10' }
+          ],
+          theme: 'light',
+          notifications: [] // stored notifications
+        };
+        saveUsers();
+      }
+
+      // ensure existing users have notifications array (migrate)
+      Object.keys(users).forEach(u => {
+        if (!Array.isArray(users[u].notifications)) users[u].notifications = [];
+      });
+      saveUsers();
+    }
+
+    function saveUsers() {
+      try {
+        localStorage.setItem('freshkeeper_users', JSON.stringify(users));
+      } catch (e) {
+        console.error('Gagal menyimpan users ke localStorage', e);
+      }
+    }
+
+    // ---------- stored notifications API ----------
+    // notif: { id, message, type, date, read }
+    function addNotification(message, type='warn') {
+      if (!currentUser) return;
+      const list = users[currentUser].notifications;
+      // dedupe: skip if exact same message exists and is unread (to avoid spam)
+      const exists = list.find(n => n.message === message && !n.read);
+      if (exists) return;
+      const n = { id: Date.now() + Math.floor(Math.random()*999), message, type, date: new Date().toISOString(), read: false };
+      list.unshift(n); // newest first
+      saveUsers();
+      renderNotifPanel();
+    }
+
+    function markNotifRead(id) {
+      if (!currentUser) return;
+      const list = users[currentUser].notifications;
+      const it = list.find(n => n.id === id);
+      if (it) { it.read = true; saveUsers(); renderNotifPanel(); }
+    }
+
+    function markAllRead(){
+      if (!currentUser) return;
+      users[currentUser].notifications.forEach(n => n.read = true);
+      saveUsers();
+      renderNotifPanel();
+    }
+
+    function removeNotif(id) {
+      if (!currentUser) return;
+      users[currentUser].notifications = users[currentUser].notifications.filter(n => n.id !== id);
+      saveUsers();
+      renderNotifPanel();
+    }
+
+    function clearAllNotifs(){
+      if (!currentUser) return;
+      if (!confirm('Hapus semua notifikasi?')) return;
+      users[currentUser].notifications = [];
+      saveUsers();
+      renderNotifPanel();
+    }
+
+    // ---------- bottom action notif ----------
+    function showBottomNotif(message, type='success', ms=3000) {
+      notifBar.className = 'notif-bar ' + (type || 'info');
+      notifBar.textContent = message;
+      notifBar.classList.add('show');
+      bottomNav.classList.add('shift-up');
+      if (notifTimeout) clearTimeout(notifTimeout);
+      notifTimeout = setTimeout(() => {
+        notifBar.classList.remove('show');
+        bottomNav.classList.remove('shift-up');
+      }, ms);
+    }
+
+    // ---------- Auth / Register ----------
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!username || !password) { alert('Isi username dan password dulu.'); return; }
+
+      loadUsers();
+      if (users[username]) {
+        if (users[username].password === password) {
+          currentUser = username;
+          localStorage.setItem('freshkeeper_last_user', currentUser);
+          afterLogin();
+        } else {
+          alert('Password salah.');
+        }
+      } else {
+        const create = confirm(`Akun "${username}" tidak ditemukan. Buat akun baru dengan username ini?`);
+        if (create) {
+          users[username] = {
+            password: password,
+            profile: { name: username, email: username, photo: '', theme: 'light' },
+            items: [],
+            theme: 'light',
+            notifications: []
+          };
+          saveUsers();
+          currentUser = username;
+          localStorage.setItem('freshkeeper_last_user', currentUser);
+          afterLogin();
+          alert('Akun berhasil dibuat dan Anda masuk otomatis.');
+        }
+      }
+    }
+
+    function demoFill(){
+      document.getElementById('username').value = 'demo@demo.id';
+      document.getElementById('password').value = 'password123';
+      setTimeout(()=> {
+        const evt = new Event('submit', { bubbles: true, cancelable: true });
+        document.querySelector('#authView form').dispatchEvent(evt);
+      }, 50);
+    }
+
+    function openRegister(){
+      const username = prompt('Masukkan username/email untuk daftar:');
+      if (!username) return;
+      const password = prompt('Masukkan password:');
+      if (!password) return;
+      loadUsers();
+      if (users[username]) { alert('Username sudah ada. Silakan login.'); return; }
+      users[username] = {
+        password: password,
+        profile: { name: username, email: username, photo: '', theme: 'light' },
+        items: [], theme: 'light', notifications: []
+      };
+      saveUsers();
+      alert('Akun dibuat. Silakan login menggunakan form.');
+    }
+
+    // ---------- After login ----------
+    function afterLogin(){
+      authView.style.display = 'none';
+      authView.setAttribute('aria-hidden','true');
+      dashboardView.style.display = 'block';
+      dashboardView.setAttribute('aria-hidden','false');
+
+      if ("Notification" in window && Notification.permission === "default") {
+        try { Notification.requestPermission(); } catch(e) {}
+      }
+
+      const user = users[currentUser];
+      if (user && user.theme === 'dark') {
+        document.documentElement.setAttribute('data-theme','dark');
+        const profileThemeSelect = document.getElementById('profileTheme'); if (profileThemeSelect) profileThemeSelect.value = 'dark';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        const profileThemeSelect = document.getElementById('profileTheme'); if (profileThemeSelect) profileThemeSelect.value = 'light';
+      }
+
+      if (user && user.profile && user.profile.photo) profilePreview.src = user.profile.photo; else profilePreview.src = 'https://via.placeholder.com/90';
+      const profileNameEl = document.getElementById('profileName'); const profileEmailEl = document.getElementById('profileEmail');
+      if (profileNameEl) profileNameEl.value = user.profile.name || ''; if (profileEmailEl) profileEmailEl.value = user.profile.email || '';
+
+      renderItems();
+      renderNotifPanel();
+      checkExp(true); // will add stored notifications for expired/hampir expired
+      showBottomNotif('Selamat datang, ' + (user.profile.name || currentUser), 'success', 2500);
+    }
+
+    // ---------- Items ----------
+    function renderItems(){
+      itemGrid.innerHTML = '';
+      if (!currentUser) return;
+      const userItems = users[currentUser].items || [];
+      const mapped = userItems.map((it, idx) => ({ it, idx }));
+      const filtered = currentCategory === 'All' ? mapped : mapped.filter(o => o.it.category === currentCategory);
+
+      if (filtered.length === 0) {
+        itemGrid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--muted)">Belum ada item di kategori ini.</p>';
+        return;
+      }
+
+      filtered.forEach(obj => {
+        const i = obj.it; const idx = obj.idx;
+        const card = document.createElement('div');
+        const daysLeft = getDaysLeft(i.expire);
+        let statusClass = 'ok', statusText = 'Segar';
+        if (daysLeft <= 2 && daysLeft > 0) { statusClass = 'warn'; statusText = 'Hampir Kadaluarsa'; }
+        else if (daysLeft <= 0) { statusClass = 'bad'; statusText = 'Kadaluarsa'; }
+
+        card.className = 'card item-card';
+        card.innerHTML = `<button class="delete-btn" onclick="deleteItem(${idx})" aria-label="Hapus item">✖</button>
+          <button class="edit-btn" onclick="startEditItem(${idx})" aria-label="Edit item">✏️</button>
+          <div class="thumb">${escapeHtml(i.icon || '🍃')}</div>
+          <div><strong>${escapeHtml(i.name)}</strong><br><small>${escapeHtml(i.category)}</small><br><small>🗓️ ${escapeHtml(i.expire)}</small></div>
+          <div class="status ${statusClass}">${statusText}</div>`;
+        itemGrid.appendChild(card);
+      });
+    }
+
+    function saveItem(e){
+      e.preventDefault();
+      if (!currentUser) { alert('Silakan login terlebih dahulu.'); return; }
+      const name = document.getElementById('itemName').value.trim();
+      const cat = document.getElementById('itemCategory').value;
+      const exp = document.getElementById('itemExpire').value;
+      if (!name || !exp) { alert('Nama dan tanggal kadaluarsa wajib diisi!'); return; }
+      const iconMap = { Fruit:'🍎', Vegetable:'🥬', Drink:'🥤', Meat:'🥩', Others:'🍱' };
+
+      if (editingIndex === null) {
+        const itm = { name: name, category: cat, icon: iconMap[cat] || '🍃', expire: exp };
+        users[currentUser].items.push(itm);
+        saveUsers(); renderItems(); checkExp(true);
+        showBottomNotif('Item berhasil ditambahkan', 'success');
+      } else {
+        const itm = users[currentUser].items[editingIndex];
+        if (!itm) { alert('Item tidak ditemukan (mungkin sudah dihapus).'); editingIndex = null; closeForm(); return; }
+        itm.name = name; itm.category = cat; itm.icon = iconMap[cat] || itm.icon || '🍃'; itm.expire = exp;
+        editingIndex = null; formTitle.textContent = 'Tambah Bahan';
+        saveUsers(); renderItems(); checkExp(true);
+        showBottomNotif('Item berhasil diperbarui', 'success');
+      }
+
+      document.getElementById('itemName').value = ''; document.getElementById('itemExpire').value = '';
+      closeForm();
+    }
+
+    function startEditItem(index){
+      if (!currentUser) { alert('Silakan login dulu.'); return; }
+      const itm = users[currentUser].items[index];
+      if (!itm) { alert('Item tidak ditemukan.'); return; }
+      editingIndex = index;
+      document.getElementById('itemName').value = itm.name;
+      document.getElementById('itemCategory').value = itm.category;
+      document.getElementById('itemExpire').value = itm.expire;
+      formTitle.textContent = 'Edit Bahan';
+      openForm('edit');
+      showBottomNotif('Mode edit aktif', 'info', 1600);
+    }
+
+    function deleteItem(index){
+      if (!currentUser) return;
+      if (confirm('Hapus item ini?')) {
+        const removed = users[currentUser].items.splice(index, 1);
+        saveUsers(); renderItems(); checkExp(); showBottomNotif('Item dihapus', 'error');
+      }
+    }
+
+    function filterCategory(cat){
+      currentCategory = cat;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.chip').forEach(c => { if (c.textContent.trim() === cat) c.classList.add('active'); });
+      renderItems();
+    }
+
+    function getDaysLeft(date){
+      const now = new Date();
+      const target = new Date(date + 'T00:00:00');
+      const diff = Math.ceil((target - now) / (1000*60*60*24));
+      return diff;
+    }
+
+    // ---------- expired check -> add stored notifications ----------
+    // showPopup param controls alert/popup; when true we also show aggregated popup
+    function checkExp(showPopup = false){
+      if (!currentUser) return;
+      const list = users[currentUser].items || [];
+      const warnItems = list.filter(i => getDaysLeft(i.expire) <= 2 && getDaysLeft(i.expire) > 0);
+      const expiredItems = list.filter(i => getDaysLeft(i.expire) <= 0);
+
+      // create notification messages (one per item) and add to stored notifications
+      expiredItems.forEach(i => {
+        const msg = `❌ ${i.name} sudah kadaluarsa (${i.expire}).`;
+        addNotification(msg, 'error');
+      });
+      warnItems.forEach(i => {
+        const days = getDaysLeft(i.expire);
+        const when = days === 1 ? 'besok' : (days === 0 ? 'hari ini' : `${days} hari lagi`);
+        const msg = `⚠️ ${i.name} akan kadaluarsa ${when} (${i.expire}).`;
+        addNotification(msg, 'warn');
+      });
+
+      // Top visual notif area (existing behavior)
+      if (expiredItems.length > 0) {
+        notifBox.style.display = 'block';
+        notifBox.style.background = 'var(--danger)';
+        notifBox.textContent = `⚠️ ${expiredItems.length} item sudah kadaluarsa! Segera buang atau periksa kembali.`;
+      } else if (warnItems.length > 0) {
+        notifBox.style.display = 'block';
+        notifBox.style.background = '#fbbf24';
+        notifBox.textContent = `⏰ ${warnItems.length} item hampir kadaluarsa!`;
+      } else {
+        notifBox.style.display = 'none';
+      }
+
+      // optional aggregated popup (ke user)
+      if (showPopup) {
+        let messages = [];
+        if (expiredItems.length > 0) messages.push(`Sudah kadaluarsa (${expiredItems.length}):\n` + expiredItems.map(i => `${i.name} — ${i.expire}`).join('\n'));
+        if (warnItems.length > 0) messages.push(`Hampir kadaluarsa (${warnItems.length}):\n` + warnItems.map(i => `${i.name} — ${i.expire}`).join('\n'));
+        if (messages.length > 0) {
+          const aggregated = messages.join('\n\n');
+          if ("Notification" in window && Notification.permission === "granted") {
+            try { new Notification('FreshKeeper — Peringatan Kadaluarsa', { body: aggregated }); }
+            catch (e) { alert(aggregated); }
+          } else {
+            alert(aggregated);
+          }
+        }
+      }
+
+      // update panel UI
+      renderNotifPanel();
+    }
+
+    // ---------- notif panel UI ----------
+    function renderNotifPanel(){
+      notifList.innerHTML = '';
+      if (!currentUser) { notifList.innerHTML = '<div class="empty-note">Silakan login untuk melihat notifikasi.</div>'; return; }
+      const list = users[currentUser].notifications || [];
+      if (list.length === 0) { notifList.innerHTML = '<div class="empty-note">Tidak ada notifikasi.</div>'; return; }
+      list.forEach(n => {
+        const el = document.createElement('div');
+        el.className = 'notif-item' + (n.read ? '' : ' unread');
+        const color = n.type === 'error' ? 'var(--danger)' : (n.type === 'warn' ? '#f59e0b' : (n.type === 'info' ? '#06b6d4' : 'var(--accent)'));
+        el.innerHTML = `<div class="dot" style="background:${color}"></div>
+                        <div style="flex:1">
+                          <div class="msg">${escapeHtml(n.message)}</div>
+                          <div class="meta">${new Date(n.date).toLocaleString()}</div>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                          <button class="small-btn" onclick="markNotifRead(${n.id})">Baca</button>
+                          <button class="small-btn small-btn-danger" onclick="removeNotif(${n.id})">Hapus</button>
+                        </div>`;
+        notifList.appendChild(el);
+      });
+    }
+
+    function toggleNotifPanel(){
+      if (!currentUser) { alert('Silakan login dulu untuk melihat notifikasi.'); return; }
+      if (notifPanel.classList.contains('open')) closeNotifPanel();
+      else openNotifPanel();
+    }
+    function openNotifPanel(){ notifPanel.classList.add('open'); notifPanel.setAttribute('aria-hidden','false'); bottomNav.classList.add('shift-up'); renderNotifPanel(); }
+    function closeNotifPanel(){ notifPanel.classList.remove('open'); notifPanel.setAttribute('aria-hidden','true'); bottomNav.classList.remove('shift-up'); }
+
+    // ---------- profile ----------
+    function openProfile(){ 
+      if (!currentUser) { alert('Silakan login dulu'); return; }
+      profilePanel.style.display = 'block';
+      profilePanel.setAttribute('aria-hidden','false');
+      const pr = users[currentUser].profile || {};
+      document.getElementById('profileName').value = pr.name || '';
+      document.getElementById('profileEmail').value = pr.email || '';
+      document.getElementById('profileTheme').value = users[currentUser].theme || (pr.theme || 'light');
+      profilePreview.src = pr.photo || 'https://via.placeholder.com/90';
+    }
+    function closeProfile(){ profilePanel.style.display = 'none'; profilePanel.setAttribute('aria-hidden','true'); }
+
+    function previewPhoto(e){
+      const f = e.target.files[0];
+      if (f) {
+        const r = new FileReader();
+        r.onload = ev => { profilePreview.src = ev.target.result; };
+        r.readAsDataURL(f);
+      }
+    }
+
+    function saveProfile(e){
+      e.preventDefault();
+      if (!currentUser) { alert('Silakan login dulu'); return; }
+      const name = document.getElementById('profileName').value;
+      const email = document.getElementById('profileEmail').value;
+      const theme = document.getElementById('profileTheme').value;
+      const photo = profilePreview.src && profilePreview.src.startsWith('data:') ? profilePreview.src : (profilePreview.src === 'https://via.placeholder.com/90' ? '' : profilePreview.src);
+      users[currentUser].profile = { name: name, email: email, photo: photo, theme: theme };
+      users[currentUser].theme = theme;
+      saveUsers();
+      setTheme(theme);
+      closeProfile();
+      showBottomNotif('Profil disimpan', 'success');
+    }
+
+    // ---------- logout ----------
+    function logout(){
+      if (!currentUser) return;
+      currentUser = null;
+      localStorage.removeItem('freshkeeper_last_user');
+      dashboardView.style.display = 'none';
+      dashboardView.setAttribute('aria-hidden','true');
+      authView.style.display = 'grid';
+      authView.setAttribute('aria-hidden','false');
+      document.getElementById('username').value = '';
+      document.getElementById('password').value = '';
+      document.documentElement.removeAttribute('data-theme');
+      showBottomNotif('Anda telah logout', 'info', 2000);
+    }
+
+    // ---------- theme & forms ----------
+    function toggleTheme(){
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+      if (currentUser) { users[currentUser].theme = next; saveUsers(); }
+    }
+    function setTheme(mode){
+      if (mode === 'dark') { document.documentElement.setAttribute('data-theme','dark'); const sel = document.getElementById('profileTheme'); if (sel) sel.value = 'dark'; }
+      else { document.documentElement.removeAttribute('data-theme'); const sel = document.getElementById('profileTheme'); if (sel) sel.value = 'light'; }
+    }
+
+    function openForm(mode){
+      if (!currentUser) { alert('Silakan login dulu.'); return; }
+      if (!mode || mode === 'add') {
+        editingIndex = null;
+        formTitle.textContent = 'Tambah Bahan';
+        document.getElementById('itemName').value = '';
+        document.getElementById('itemCategory').value = 'Vegetable';
+        document.getElementById('itemExpire').value = '';
+      }
+      formPanel.style.display = 'block';
+      formPanel.setAttribute('aria-hidden','false');
+    }
+    function closeForm(){ formPanel.style.display = 'none'; formPanel.setAttribute('aria-hidden','true'); }
+
+    // ---------- helpers ----------
+    function escapeHtml(text){
+      return String(text).replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // ---------- init ----------
+    (function init(){
+      loadUsers();
+      authView.style.display = 'grid';
+      dashboardView.style.display = 'none';
+      const last = localStorage.getItem('freshkeeper_last_user');
+      if (last && users[last]) { currentUser = last; afterLogin(); }
+      // expose globals for inline handlers
+      window.demoFill = demoFill; window.openRegister = openRegister; window.handleLogin = handleLogin;
+      window.openForm = openForm; window.closeForm = closeForm; window.saveItem = saveItem;
+      window.deleteItem = deleteItem; window.startEditItem = startEditItem; window.filterCategory = filterCategory;
+      window.openProfile = openProfile; window.closeProfile = closeProfile; window.previewPhoto = previewPhoto;
+      window.saveProfile = saveProfile; window.toggleTheme = toggleTheme; window.logout = logout;
+      window.toggleNotifPanel = toggleNotifPanel; window.openNotifPanel = openNotifPanel; window.closeNotifPanel = closeNotifPanel;
+      window.markNotifRead = markNotifRead; window.removeNotif = removeNotif; window.clearAllNotifs = clearAllNotifs;
+      window.markAllRead = markAllRead;
+      // persist last user on unload
+      window.addEventListener('beforeunload', () => { if (currentUser) localStorage.setItem('freshkeeper_last_user', currentUser); });
+    })();
+  </script>
+</body>
+</html>
